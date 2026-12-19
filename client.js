@@ -130,6 +130,7 @@ globalThis.__ModuleLoader__.load({
       return {
         ...identity,
         kind,
+        protocol: 'rest',
         endpoint: kind === 'local' ? 'http://127.0.0.1:19530' : '',
         database: kind === 'local' ? 'default' : '',
         credentialRef: kind === 'zilliz-cloud' ? credentialRefFor(identity.id) : '',
@@ -252,6 +253,7 @@ globalThis.__ModuleLoader__.load({
         const profile = {
           ...identity,
           kind: draft.kind,
+          ...(draft.protocol ? { protocol: draft.protocol } : {}),
           endpoint: String(draft.endpoint).trim(),
           ...(String(draft.database ?? '').trim() ? { database: String(draft.database).trim() } : {}),
           ...(draft.credentialRef?.trim() ? { credentialRef: draft.credentialRef.trim() } : {}),
@@ -645,6 +647,10 @@ globalThis.__ModuleLoader__.load({
               h(Field, { label: 'Deployment', key: 'kind' }, h('select', { value: draft.kind, disabled: state.pending || Boolean(selected), onChange: (event) => changeKind(event.target.value) }, [
                 h('option', { value: 'local', key: 'local' }, 'Local Milvus Standalone'),
                 h('option', { value: 'zilliz-cloud', key: 'cloud' }, 'Zilliz Cloud'),
+              ])),
+              h(Field, { label: 'API protocol', key: 'protocol' }, h('select', { value: draft.protocol ?? 'rest', disabled: state.pending, onChange: (event) => updateDraft('protocol', event.target.value) }, [
+                h('option', { value: 'rest', key: 'rest' }, 'REST'),
+                h('option', { value: 'grpc', key: 'grpc' }, 'gRPC'),
               ])),
               h(Field, { label: 'Database (optional)', key: 'database' }, h('input', { value: draft.database, disabled: state.pending, onChange: (event) => updateDraft('database', event.target.value) })),
             ]),

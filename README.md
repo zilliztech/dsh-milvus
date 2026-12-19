@@ -1,8 +1,9 @@
 # Milvus for DSH
 
 Milvus for DSH lets a DSH Desktop or Web agent inspect and search a Milvus deployment
-from chat. It supports Local Milvus and Zilliz Cloud, exact entity lookup,
-scalar queries, BM25 full-text search, and dense+BM25 hybrid retrieval.
+from chat. It supports Milvus deployments over REST or gRPC, including
+Milvus Lite's local gRPC server, Milvus Standalone, and Zilliz Cloud, with exact
+entity lookup, scalar queries, BM25 full-text search, and dense+BM25 hybrid retrieval.
 Natural-language dense search uses a DSH-managed embedding provider; BM25 runs
 entirely from the collection's Milvus Function schema.
 
@@ -13,7 +14,7 @@ create collections, insert data, change indexes, or delete anything.
 
 - DSH Desktop or Web `0.2.0-rc.2` or later, before `1.0.0`
 - Node.js 22.19 or later
-- A Milvus HTTP(S) endpoint reachable from the DSH host
+- A Milvus deployment reachable from the DSH host over REST or gRPC
 - Optional: an API key from one of the supported embedding providers for dense
   and hybrid search
 
@@ -48,11 +49,15 @@ capabilities you need.
 
 ### Connect Milvus
 
-Choose **Local Milvus Standalone** or **Zilliz Cloud**, then enter the endpoint
-and optional database. Local Milvus normally uses
-`http://127.0.0.1:19530` and database `default`. Zilliz Cloud requires its HTTPS
-endpoint and token. For an authenticated local deployment, select **Add
-optional authentication** and enter its token.
+Choose **Local Milvus Standalone** or **Zilliz Cloud**, choose the **API protocol**
+(**REST** or **gRPC**), then enter the endpoint and optional database.
+Both protocols use the same endpoint format, for example
+`http://127.0.0.1:19530` with database `default`; the plugin converts it to a
+gRPC address when **gRPC** is selected. Local Milvus Standalone normally exposes
+REST on port `19530`; a `milvus-lite server` accepts gRPC on its chosen
+port. Zilliz Cloud requires its HTTPS endpoint and token. For an authenticated
+local deployment, select **Add optional authentication** and enter its token.
+Zilliz Cloud profiles using gRPC must also provide an explicit database.
 
 After saving, use **Test connection**. The card collapses the form into a
 connection summary so the deployment details no longer compete with collection
@@ -268,8 +273,11 @@ Existing chats retain their original session binding.
 
 ### The Milvus connection test fails
 
-Check host-to-Milvus network reachability, endpoint protocol and port, database
-name, and token permissions. Local Milvus normally exposes HTTP on port `19530`.
+Check host-to-Milvus network reachability, endpoint host and port, the selected
+**API protocol**, database name, and token permissions. Local Milvus Standalone
+normally exposes REST on port `19530`; a `milvus-lite server` exposes
+gRPC on its chosen port. Both protocols use the endpoint's host and port; select
+**gRPC** to talk to the gRPC server.
 
 ### The embedding provider test fails
 
@@ -332,6 +340,7 @@ Read-only integration probes run only when an endpoint is supplied:
 ```bash
 MILVUS_TEST_ENDPOINT=http://127.0.0.1:19530 npm run test:integration
 MILVUS_TEST_ENDPOINT=http://127.0.0.1:19530 npm run test:integration:connection
+MILVUS_GRPC_TEST_ENDPOINT=http://127.0.0.1:19530 npm run test:integration:grpc
 ```
 
 Provider API smoke tests are separately network-gated. Set any supported key

@@ -1,4 +1,4 @@
-import { HttpClient } from '@zilliz/milvus2-sdk-node'
+import { closeMilvusClient, createProfileClient } from './milvus-grpc.mjs'
 import { sdkDatabase } from './sdk-database.mjs'
 import { inspectRetrievalSchema, normalizeField, normalizeFunction, normalizeIndex } from './retrieval-schema.mjs'
 
@@ -13,16 +13,17 @@ function databaseOptions(profile, request = {}) {
 export function createMilvusTransport({
   profile,
   resolveCredential,
-  createClient = (options) => new HttpClient(options),
+  createClient,
 } = {}) {
   function clientForProfile(resolved) {
     const database = sdkDatabase(profile)
-    return createClient({
+    const options = {
       endpoint: profile.endpoint,
       ...(database === undefined ? {} : { database }),
       ...(resolved?.value ? { token: resolved.value } : {}),
       timeout: 10_000,
-    })
+    }
+    return createClient ? createClient(options) : createProfileClient(profile, options)
   }
 
   async function resolveClient() {
@@ -67,6 +68,13 @@ export function createMilvusTransport({
       if (connection.blocked) return connection.blocked
       try {
         const response = await connection.client.listCollections(databaseOptions(profile))
+        if (response.code !== 0 || !Array.isArray(response.data)) {
+          return {
+            kind: 'blocked',
+            reason: 'deployment_unreachable',
+            message: 'The selected Milvus deployment could not be reached.',
+          }
+        }
         return { kind: 'ready', collections: response.data }
       } catch {
         return {
@@ -74,6 +82,8 @@ export function createMilvusTransport({
           reason: 'deployment_unreachable',
           message: 'The selected Milvus deployment could not be reached.',
         }
+      } finally {
+        await closeMilvusClient(connection.client)
       }
     },
     async preflightCollection(collectionName) {
@@ -130,6 +140,8 @@ export function createMilvusTransport({
           reason: 'deployment_unreachable',
           message: 'The selected Milvus deployment could not be reached.',
         }
+      } finally {
+        await closeMilvusClient(connection.client)
       }
     },
     async queryCollection({ collectionName, filter, outputFields, limit, partitionNames }) {
@@ -158,6 +170,8 @@ export function createMilvusTransport({
           reason: 'deployment_unreachable',
           message: 'The selected Milvus deployment could not be reached.',
         }
+      } finally {
+        await closeMilvusClient(connection.client)
       }
     },
     async getCollection({ collectionName, ids, outputFields }) {
@@ -183,6 +197,8 @@ export function createMilvusTransport({
           reason: 'deployment_unreachable',
           message: 'The selected Milvus deployment could not be reached.',
         }
+      } finally {
+        await closeMilvusClient(connection.client)
       }
     },
     async searchCollection({ collectionName, vector, vectorField, filter, outputFields, limit, partitionNames, searchParams }) {
@@ -218,6 +234,8 @@ export function createMilvusTransport({
           reason: 'deployment_unreachable',
           message: 'The selected Milvus deployment could not be reached.',
         }
+      } finally {
+        await closeMilvusClient(connection.client)
       }
     },
     async textSearchCollection({ collectionName, queryText, sparseField, filter, outputFields, limit, partitionNames, searchParams }) {
@@ -253,6 +271,8 @@ export function createMilvusTransport({
           reason: 'deployment_unreachable',
           message: 'The selected Milvus deployment could not be reached.',
         }
+      } finally {
+        await closeMilvusClient(connection.client)
       }
     },
     async hybridSearchCollection({ collectionName, vector, denseField, queryText, sparseField, filter, outputFields, limit, partitionNames, rerank }) {
@@ -295,6 +315,8 @@ export function createMilvusTransport({
           reason: 'deployment_unreachable',
           message: 'The selected Milvus deployment could not be reached.',
         }
+      } finally {
+        await closeMilvusClient(connection.client)
       }
     },
   }

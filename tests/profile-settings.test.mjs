@@ -20,6 +20,50 @@ test('a selected Local profile has a fixed endpoint and database without a secre
   assert.equal(JSON.stringify(settings).includes('token'), false)
 })
 
+test('a self-hosted profile can select gRPC as its API protocol', async () => {
+  const { PROFILE_KINDS, PROFILE_PROTOCOLS, validateProfileSettings } = await import('../profile-settings.mjs')
+  assert.deepEqual(PROFILE_KINDS, ['local', 'zilliz-cloud'])
+  assert.deepEqual(PROFILE_PROTOCOLS, ['rest', 'grpc'])
+  assert.doesNotThrow(() => validateProfileSettings({
+    profiles: [{
+      id: 'local-grpc',
+      name: 'Local gRPC',
+      kind: 'local',
+      protocol: 'grpc',
+      endpoint: 'http://127.0.0.1:19530',
+      database: 'default',
+    }],
+    activeProfileId: 'local-grpc',
+  }))
+  assert.throws(() => validateProfileSettings({
+    profiles: [{ ...localProfile, protocol: 'http' }],
+    activeProfileId: localProfile.id,
+  }), /protocol/i)
+  assert.throws(() => validateProfileSettings({
+    profiles: [{
+      id: 'cloud-grpc',
+      name: 'Cloud gRPC',
+      kind: 'zilliz-cloud',
+      protocol: 'grpc',
+      endpoint: 'https://in01-example.cloud.zilliz.com',
+      credentialRef: 'DSH_MILVUS_CLOUD_GRPC_TOKEN',
+    }],
+    activeProfileId: 'cloud-grpc',
+  }), /database/i)
+  assert.doesNotThrow(() => validateProfileSettings({
+    profiles: [{
+      id: 'cloud-grpc',
+      name: 'Cloud gRPC',
+      kind: 'zilliz-cloud',
+      protocol: 'grpc',
+      endpoint: 'https://in01-example.cloud.zilliz.com',
+      database: 'rag',
+      credentialRef: 'DSH_MILVUS_CLOUD_GRPC_TOKEN',
+    }],
+    activeProfileId: 'cloud-grpc',
+  }))
+})
+
 test('a Cloud profile may omit its database while referring to a credential without embedding its value in settings', async () => {
   const { validateProfileSettings } = await import('../profile-settings.mjs')
   const settings = {

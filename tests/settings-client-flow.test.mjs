@@ -235,4 +235,22 @@ test('the settings card manages profiles while sending a token only to dsh Crede
     ref: 'DSH_EMBEDDING_GEMINI_GEMINI_EMBEDDING_API_KEY',
     value: 'semantic-common-path-secret',
   })
+
+  const savedGrpcProfile = await controller.saveProfile({
+    id: '',
+    name: '',
+    kind: 'local',
+    protocol: 'grpc',
+    endpoint: 'http://127.0.0.1:19530',
+    database: 'default',
+    credentialRef: '',
+  })
+  assert.deepEqual(JSON.parse(JSON.stringify(savedGrpcProfile)), {
+    id: 'local-2',
+    name: 'Local Milvus 2',
+    kind: 'local',
+    protocol: 'grpc',
+    endpoint: 'http://127.0.0.1:19530',
+    database: 'default',
+  })
 })
