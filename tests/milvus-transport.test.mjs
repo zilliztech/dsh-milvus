@@ -124,6 +124,29 @@ test('collection discovery returns only names authorized in the selected profile
   })
 })
 
+test('collection discovery blocks a failed SDK response instead of returning ready', async () => {
+  const { createMilvusTransport } = await import('../milvus-transport.mjs')
+  const transport = createMilvusTransport({
+    profile: {
+      id: 'local-dev',
+      kind: 'local',
+      protocol: 'grpc',
+      endpoint: 'http://127.0.0.1:19530',
+      database: 'missing',
+    },
+    resolveCredential: async () => undefined,
+    createClient: () => ({
+      listCollections: async () => ({ code: 1, data: [] }),
+    }),
+  })
+
+  assert.deepEqual(await transport.listCollections(), {
+    kind: 'blocked',
+    reason: 'deployment_unreachable',
+    message: 'The selected Milvus deployment could not be reached.',
+  })
+})
+
 test('uses an empty SDK database for a Cloud profile without a database, preventing the SDK default', async () => {
   const { createMilvusTransport } = await import('../milvus-transport.mjs')
   const calls = []

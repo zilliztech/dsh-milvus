@@ -1,4 +1,4 @@
-import { HttpClient } from '@zilliz/milvus2-sdk-node'
+import { closeMilvusClient, createProfileClient } from './milvus-grpc.mjs'
 import { sdkDatabase } from './sdk-database.mjs'
 
 const READY = 'Connected to Milvus.'
@@ -8,12 +8,12 @@ const CONNECTION_FAILURE = 'Could not connect to or authenticate with this Milvu
 /**
  * Perform the smallest real host-side connectivity probe.
  *
- * The resolved credential is scoped to the HttpClient construction and never
+ * The resolved credential is scoped to the Milvus client construction and never
  * appears in the return value, thrown message, or settings data.
  */
 export async function checkMilvusProfile(profile, {
   resolveCredential,
-  createClient = (options) => new HttpClient(options),
+  createClient,
   now = Date.now,
 } = {}) {
   const checkedAt = now()
@@ -32,14 +32,16 @@ export async function checkMilvusProfile(profile, {
     }
   }
 
+  let client
   try {
     const database = sdkDatabase(profile)
-    const client = createClient({
+    const options = {
       endpoint: profile.endpoint,
       ...(database === undefined ? {} : { database }),
       ...(token ? { token } : {}),
       timeout: 10_000,
-    })
+    }
+    client = createClient ? createClient(options) : createProfileClient(profile, options)
     const response = await client.listCollections(profile.database ? { dbName: profile.database } : {})
     if (response.code !== 0) throw new Error('Milvus rejected the connection probe.')
     return {
@@ -55,5 +57,7 @@ export async function checkMilvusProfile(profile, {
       state: 'failed',
       message: CONNECTION_FAILURE,
     }
+  } finally {
+    await closeMilvusClient(client)
   }
 }

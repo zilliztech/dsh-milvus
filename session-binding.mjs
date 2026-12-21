@@ -1,4 +1,4 @@
-const profileKeys = ['id', 'name', 'kind', 'endpoint', 'database', 'credentialRef']
+const profileKeys = ['id', 'name', 'kind', 'protocol', 'endpoint', 'database', 'credentialRef']
 const liveBindings = new WeakMap()
 
 function snapshotProfile(profile) {

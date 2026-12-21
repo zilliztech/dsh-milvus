@@ -2,6 +2,7 @@ import z from '@deepseek-ai/schemastery'
 import { EMBEDDING_PROVIDER_CATALOG, EMBEDDING_PROVIDERS, embeddingModelsFor } from './embedding-models.mjs'
 
 export const PROFILE_KINDS = ['local', 'zilliz-cloud']
+export const PROFILE_PROTOCOLS = ['rest', 'grpc']
 export { EMBEDDING_PROVIDERS }
 
 const profileIdPattern = /^[a-z][a-z0-9-]{0,63}$/
@@ -15,6 +16,10 @@ export const ProfileConfig = z.object({
     z.const('local'),
     z.const('zilliz-cloud'),
   ]).required().description('Milvus deployment type.'),
+  protocol: z.union([
+    z.const('rest'),
+    z.const('grpc'),
+  ]).description('Milvus API protocol; defaults to REST when omitted.'),
   endpoint: z.string().required().description('Milvus HTTP(S) endpoint.'),
   database: z.string().description('Optional Milvus database name.'),
   credentialRef: z.string().description('Write-only dsh credential reference.'),
@@ -142,7 +147,7 @@ export function validateProfileSettings(settings) {
     if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
       fail('every profile must be an object')
     }
-    const { id, name, kind, endpoint, database, credentialRef } = profile
+    const { id, name, kind, protocol, endpoint, database, credentialRef } = profile
 
     if (typeof id !== 'string' || !profileIdPattern.test(id)) {
       fail('profile id must be lowercase kebab-case')
@@ -156,6 +161,9 @@ export function validateProfileSettings(settings) {
     names.add(normalizedName)
 
     if (!PROFILE_KINDS.includes(kind)) fail(`profile "${id}" kind is unsupported`)
+    if (protocol !== undefined && !PROFILE_PROTOCOLS.includes(protocol)) {
+      fail(`profile "${id}" protocol must be rest or grpc`)
+    }
     if (typeof endpoint !== 'string' || !endpoint.trim()) fail(`profile "${id}" endpoint is required`)
     const url = parseEndpoint(endpoint, id)
     if (kind === 'zilliz-cloud' && url.protocol !== 'https:') {
@@ -170,6 +178,9 @@ export function validateProfileSettings(settings) {
     }
     if (kind === 'zilliz-cloud' && !credentialRef) {
       fail(`Cloud profile "${id}" requires a credentialRef`)
+    }
+    if (kind === 'zilliz-cloud' && protocol === 'grpc' && database === undefined) {
+      fail(`Cloud profile "${id}" requires an explicit database when protocol is grpc`)
     }
   }
 

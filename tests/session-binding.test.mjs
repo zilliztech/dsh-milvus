@@ -49,3 +49,18 @@ test('a reloaded session without a live binding fails closed instead of adopting
     profiles: [profile],
   }), undefined)
 })
+
+test('a live binding preserves the API protocol and invalidates when it changes', async () => {
+  const { bindOrResolveSessionProfile } = await import('../session-binding.mjs')
+  const grpcProfile = { ...profile, protocol: 'grpc' }
+  const session = { snapshotEvents: () => Object.freeze([]) }
+
+  assert.deepEqual(bindOrResolveSessionProfile(session, {
+    activeProfileId: 'local-dev',
+    profiles: [grpcProfile],
+  }), grpcProfile)
+  assert.equal(bindOrResolveSessionProfile(session, {
+    activeProfileId: 'local-dev',
+    profiles: [{ ...grpcProfile, protocol: 'rest' }],
+  }), undefined)
+})
