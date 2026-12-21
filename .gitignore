@@ -12,3 +12,8 @@ node_modules/
 # Editor/IDE
 .vscode/
 .idea/
+
+# pnpm
+.pnpm-store/
+pnpm-lock.yaml
+pnpm-workspace.yaml
