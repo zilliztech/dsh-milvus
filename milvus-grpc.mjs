@@ -204,7 +204,9 @@ export class MilvusGrpcClient {
   }
 
   async closeConnection() {
+    const connecting = this.client.connectPromise?.catch(() => {})
     await this.client.closeConnection()
+    await connecting
   }
 }
 
